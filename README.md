@@ -84,10 +84,11 @@ Usage
 -----
 
 ```sh
-mergician [-o <output>] [-r <rule>[...]] <input>[...]
+mergician [-o <output>] [-toc] [-r <rule>[...]] <input>[...]
 ```
 
 * `-o <output>`: write to this file instead of standard output
+* `-toc`: generate a table of contents from `h2`–`h6` headings and inject it into the merged document as a `<nav class="toc">` element; headings that lack `id` attributes will be assigned slug-based IDs automatically
 * `-r <rule>`: use a custom rule for merging inputs (overrides all defaults; may be repeated); each rule is a destination HTML tag with optional attributes, "=" or "+=", and a source HTML tag with optional attributes; the default rules are:
     * `<article class="body"> = <body>`
     * `<div class="body"> = <body>`
@@ -176,6 +177,21 @@ You get your article wrapped in your layout:
 </body>
 </html>
 ```
+
+Table of contents
+-----------------
+
+Mergician can automatically generate a table of contents from the `h2`–`h6` headings in the merged document. Use the `-toc` flag:
+
+```sh
+mergician -toc layout.html article.html
+```
+
+The generated table of contents is a `<nav class="toc">` element containing a nested `<ol>` of anchor links to each heading. Headings that don't already have `id` attributes are assigned slug-based IDs derived from their text (e.g. "Introduction" becomes `id="introduction"`). Duplicate headings get numeric suffixes (e.g. `id="section-2"`).
+
+The `<nav class="toc">` is injected as the first child of the first element matching any of the default [rules](#rules) l-values (`<article class="body">`, `<div class="body">`, or `<section class="body">`). If none of those are found, it falls back to `<body>`.
+
+The `html.ToC` and `html.InjectToC` functions are also available as a library for programmatic use.
 
 See also
 --------

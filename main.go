@@ -16,12 +16,15 @@ import (
 func Main(args []string, stdin io.Reader, stdout io.Writer) {
 	flags := flag.NewFlagSet(args[0], flag.ExitOnError)
 	output := flags.String("o", "-", "write to this file instead of standard output")
+	toc := flags.Bool("toc", false, "generate a table of contents from h2-h6 headings and inject it into the merged document")
 	rules := new(html.Rules)
 	flags.Var(rules, "r", "use a custom rule for merging inputs (overrides all defaults; may be repeated)")
 	flags.Usage = func() {
-		fmt.Fprint(os.Stderr, `Usage: mergician [-o <output>] [-r <rule>[...]] <input>[...]
+		fmt.Fprint(os.Stderr, `Usage: mergician [-o <output>] [-toc] [-r <rule>[...]] <input>[...]
   -o <output>   write to this file instead of standard output
-  -r <rule>     use a custom rule for merging inputs (overrides all defaults;
+  -toc          generate a table of contents from h2-h6 headings and inject it
+                into the merged document
+  -r <rule>     use a custom rule for merging inputs (overrides all defaults);
                 may be repeated);
                 each rule is a destination HTML tag with optional attributes,
                 "=" or "+=", and a source HTML tag with optional attributes;
@@ -45,6 +48,18 @@ Synopsis: mergician merges multiple HTML documents into one based on Microformat
 	// try to merge it with nothing, which will superficially change the HTML
 	// and change the hashes stored alongside the HTML rendered from Markdown.
 	if flags.NArg() == 1 {
+		// If -toc is set, we still need to process the single document to
+		// generate and inject the table of contents.
+		if *toc {
+			out := in[0]
+			html.InjectToC(out, html.ToC(out))
+			if *output == "-" {
+				must(html.Render(stdout, out))
+			} else {
+				must(html.RenderFile(*output, out))
+			}
+			return
+		}
 		if *output == "-" {
 			f := must2(os.Open(fmt.Sprintf("%s.html", strings.TrimSuffix(flags.Arg(0), filepath.Ext(flags.Arg(0))))))
 			defer f.Close()
@@ -58,6 +73,10 @@ Synopsis: mergician merges multiple HTML documents into one based on Microformat
 	}
 
 	out := must2(html.Merge(in, *rules))
+
+	if *toc {
+		html.InjectToC(out, html.ToC(out))
+	}
 
 	if *output == "-" {
 		must(html.Render(stdout, out))

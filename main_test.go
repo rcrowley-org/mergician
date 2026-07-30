@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/rcrowley/mergician/files"
@@ -67,6 +68,38 @@ func TestParseMergeMarkdown(t *testing.T) {
 	}
 
 	//t.Log(html.String(out))
+}
+
+func TestMainWithToC(t *testing.T) {
+	stdout := &bytes.Buffer{}
+	Main([]string{"mergician", "-toc", "html/testdata/template.html", "html/testdata/toc-article.html"}, os.Stdin, stdout)
+	actual := stdout.String()
+
+	// The output should contain a <nav class="toc"> element.
+	if !strings.Contains(actual, `<nav class="toc">`) {
+		t.Fatalf("output does not contain <nav class=\"toc\">:\n%s", actual)
+	}
+
+	// The output should contain links to the generated heading IDs.
+	if !strings.Contains(actual, `href="#introduction"`) {
+		t.Errorf("output does not contain link to #introduction")
+	}
+	if !strings.Contains(actual, `href="#main-content"`) {
+		t.Errorf("output does not contain link to #main-content")
+	}
+	if !strings.Contains(actual, `href="#conclusion"`) {
+		t.Errorf("output does not contain link to #conclusion")
+	}
+
+	// The headings should have id attributes.
+	if !strings.Contains(actual, `<h2 id="introduction">`) {
+		t.Errorf("output does not contain h2 with id=introduction")
+	}
+
+	// The nav should be inside the article.body container.
+	if !strings.Contains(actual, `<article class="body">`) {
+		t.Errorf("output does not contain article.body container")
+	}
 }
 
 func testTemplatePlusArticleHTML(t *testing.T) string {
